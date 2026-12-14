@@ -31,10 +31,10 @@ class MonetizationManager(
 ) : PurchasesUpdatedListener {
 
     companion object {
-        // Google Official Test Ad Unit IDs (Replace with your AdMob IDs before production release)
-        const val BANNER_AD_UNIT_ID = "ca-app-pub-3940256099942544/6300978111"
-        const val INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-3940256099942544/1033173712"
-        const val REWARDED_AD_UNIT_ID = "ca-app-pub-3940256099942544/5224354917"
+        // Production AdMob Ad Unit IDs for OmniRemote TV
+        const val BANNER_AD_UNIT_ID = "ca-app-pub-3250131148628931/7287860740"
+        const val INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-3250131148628931/2965472357"
+        const val REWARDED_AD_UNIT_ID = "ca-app-pub-3250131148628931/9373988099"
 
         // Google Play Console Product IDs
         const val PRODUCT_LIFETIME_PRO = "omniremote_lifetime_pro"
