@@ -1,4 +1,4 @@
-name: Build OmniRemote TV v2.3 (APK & Play Store AAB)
+name: Build OmniRemote TV v2.3 (Signed Play Store AAB)
 
 on:
   push:
@@ -18,6 +18,14 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Decode Release Keystore
+        env:
+          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
+        run: |
+          if [ -n "$SIGNING_KEY_BASE64" ]; then
+            echo "$SIGNING_KEY_BASE64" | base64 -d > app/omniremote-release.jks
+          fi
+
       - name: Accept Android SDK Licenses
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
@@ -26,7 +34,11 @@ jobs:
         with:
           gradle-version: '8.4'
 
-      - name: Build Debug APK & Release AAB
+      - name: Build Debug APK & Signed Release AAB
+        env:
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: gradle assembleDebug bundleRelease --stacktrace
 
       - name: Upload Debug APK
@@ -35,8 +47,8 @@ jobs:
           name: OmniRemote-TV-v2.3-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Upload Play Store AAB
+      - name: Upload Signed Play Store AAB
         uses: actions/upload-artifact@v4
         with:
-          name: OmniRemote-TV-v2.3-playstore-aab
+          name: OmniRemote-TV-v2.3-playstore-aab-signed
           path: app/build/outputs/bundle/release/app-release.aab
