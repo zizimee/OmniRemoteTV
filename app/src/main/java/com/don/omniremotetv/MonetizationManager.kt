@@ -47,7 +47,9 @@ class MonetizationManager(
 
     private val prefs = context.getSharedPreferences("omni_monetization_prefs", Context.MODE_PRIVATE)
 
-    private val _isProUser = MutableStateFlow(prefs.getBoolean("is_lifetime_pro", false))
+    private val _isProUser = MutableStateFlow(
+        BuildConfig.DEBUG || prefs.getBoolean("is_lifetime_pro", false)
+    )
     val isProUser: StateFlow<Boolean> = _isProUser.asStateFlow()
 
     private val _rewardUnlockUntil = MutableStateFlow(prefs.getLong("reward_unlock_until", 0L))
@@ -83,7 +85,7 @@ class MonetizationManager(
     }
 
     fun hasProAccess(): Boolean {
-        if (_isProUser.value) return true
+        if (BuildConfig.DEBUG || _isProUser.value) return true
         return System.currentTimeMillis() < _rewardUnlockUntil.value
     }
 
