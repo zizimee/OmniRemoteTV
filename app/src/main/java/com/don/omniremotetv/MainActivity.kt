@@ -10,6 +10,7 @@ import android.view.HapticFeedbackConstants
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,8 +30,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -45,6 +52,18 @@ import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.google.android.play.core.review.ReviewManagerFactory
 import kotlin.math.abs
+
+// 시안 기반 컬러 팔레트
+private val BgDeepMidnight = Color(0xFF080D1A)
+private val SurfaceCardDark = Color(0xFF11192E)
+private val SurfaceElevated = Color(0xFF1A2540)
+private val BorderSubtle = Color(0xFF263554)
+private val AccentCyan = Color(0xFF38BDF8)
+private val AccentCyanGlow = Color(0xFF0EA5E9)
+private val StatusGreen = Color(0xFF22C55E)
+private val PowerRedBg = Color(0xFF3B1219)
+private val PowerRedIcon = Color(0xFFF87171)
+private val TextMuted = Color(0xFF8B9BB4)
 
 class MainActivity : ComponentActivity() {
 
@@ -65,16 +84,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
-                    background = Color(0xFF0F172A),
-                    surface = Color(0xFF1E293B),
-                    primary = Color(0xFF38BDF8),
+                    background = BgDeepMidnight,
+                    surface = SurfaceCardDark,
+                    primary = AccentCyan,
                     onBackground = Color.White,
                     onSurface = Color.White
                 )
             ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
+                    color = BgDeepMidnight
                 ) {
                     OmniRemoteApp(
                         discoveryManager = discoveryManager,
@@ -142,8 +161,8 @@ fun AdBannerFooter(isProUser: Boolean) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFF0B1120))
-            .padding(top = 6.dp),
+            .background(Color(0xFF050811))
+            .padding(top = 4.dp),
         contentAlignment = Alignment.Center
     ) {
         AndroidView(
@@ -184,7 +203,15 @@ fun OmniRemoteApp(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(Color(0xFF0C152B), BgDeepMidnight, Color(0xFF060A14))
+                )
+            )
+    ) {
         Box(modifier = Modifier.weight(1f)) {
             when (val state = connectionState) {
                 is ConnectionState.Disconnected, is ConnectionState.Error -> {
@@ -267,7 +294,7 @@ fun ProUpgradeDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1E293B),
+        containerColor = SurfaceCardDark,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.WorkspacePremium, contentDescription = null, tint = Color(0xFFFBBF24))
@@ -279,7 +306,7 @@ fun ProUpgradeDialog(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     "One-time purchase. No crazy $40/year subscriptions.",
-                    color = Color(0xFF38BDF8),
+                    color = AccentCyan,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -304,11 +331,11 @@ fun ProUpgradeDialog(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38BDF8))
+                    colors = ButtonDefaults.buttonColors(containerColor = AccentCyan)
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(vertical = 4.dp)) {
                         Text("Lifetime Pro — $lifetimePrice", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        Text("Pay once, own forever", color = Color(0xFF0F172A), fontSize = 11.sp)
+                        Text("Pay once, own forever", color = BgDeepMidnight, fontSize = 11.sp)
                     }
                 }
 
@@ -384,11 +411,11 @@ fun ProUpgradeDialog(
 fun StatusLoadingScreen(title: String, subtitle: String) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-            CircularProgressIndicator(color = Color(0xFF38BDF8))
+            CircularProgressIndicator(color = AccentCyan)
             Spacer(modifier = Modifier.height(18.dp))
             Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
             Spacer(modifier = Modifier.height(8.dp))
-            Text(subtitle, color = Color(0xFF94A3B8), fontSize = 13.sp, textAlign = TextAlign.Center)
+            Text(subtitle, color = TextMuted, fontSize = 13.sp, textAlign = TextAlign.Center)
         }
     }
 }
@@ -427,7 +454,7 @@ fun DeviceDiscoveryScreen(
                 Text(
                     text = "Universal Smart TV & Streaming Controller",
                     fontSize = 12.sp,
-                    color = Color(0xFF94A3B8)
+                    color = TextMuted
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -437,7 +464,8 @@ fun DeviceDiscoveryScreen(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF1E293B))
+                            .background(SurfaceCardDark)
+                            .border(1.dp, BorderSubtle, CircleShape)
                     ) {
                         Icon(Icons.Default.WorkspacePremium, contentDescription = "Go Pro", tint = Color(0xFFFBBF24))
                     }
@@ -447,18 +475,20 @@ fun DeviceDiscoveryScreen(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF1E293B))
+                        .background(SurfaceCardDark)
+                        .border(1.dp, BorderSubtle, CircleShape)
                 ) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Scan Again", tint = Color(0xFF38BDF8))
+                    Icon(Icons.Default.Refresh, contentDescription = "Scan Again", tint = AccentCyan)
                 }
                 IconButton(
                     onClick = { showPrivacyDialog = true },
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF1E293B))
+                        .background(SurfaceCardDark)
+                        .border(1.dp, BorderSubtle, CircleShape)
                 ) {
-                    Icon(Icons.Default.PrivacyTip, contentDescription = "Privacy Policy", tint = Color(0xFF94A3B8))
+                    Icon(Icons.Default.PrivacyTip, contentDescription = "Privacy Policy", tint = TextMuted)
                 }
             }
         }
@@ -469,7 +499,7 @@ fun DeviceDiscoveryScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            PlatformPill("Android TV", Color(0xFF38BDF8))
+            PlatformPill("Android TV", AccentCyan)
             PlatformPill("Roku", Color(0xFFA855F7))
             PlatformPill("Samsung", Color(0xFF3B82F6))
             PlatformPill("webOS", Color(0xFFEC4899))
@@ -497,21 +527,22 @@ fun DeviceDiscoveryScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 12.dp)
+                    .border(1.dp, AccentCyan.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
                     .clickable { onSelectTv(lastConnectedTv) },
                 shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E3A5F))
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF132644))
             ) {
                 Row(
                     modifier = Modifier.padding(14.dp).fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.History, contentDescription = null, tint = Color(0xFF38BDF8))
+                    Icon(Icons.Default.History, contentDescription = null, tint = AccentCyan)
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Quick Reconnect", color = Color(0xFF38BDF8), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Quick Reconnect", color = AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Text(lastConnectedTv.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     }
-                    Text("CONNECT", color = Color(0xFF38BDF8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("CONNECT", color = AccentCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -526,7 +557,7 @@ fun DeviceDiscoveryScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(36.dp),
-                        color = Color(0xFF38BDF8),
+                        color = AccentCyan,
                         strokeWidth = 3.dp
                     )
                     Spacer(modifier = Modifier.height(16.dp))
@@ -549,9 +580,10 @@ fun DeviceDiscoveryScreen(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .border(1.dp, BorderSubtle, RoundedCornerShape(16.dp))
                             .clickable { onSelectTv(tv) },
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B))
+                        colors = CardDefaults.cardColors(containerColor = SurfaceCardDark)
                     ) {
                         Row(
                             modifier = Modifier
@@ -584,13 +616,13 @@ fun DeviceDiscoveryScreen(
                                 Text(
                                     text = "${tv.platform.displayName} · ${tv.host}",
                                     fontSize = 12.sp,
-                                    color = Color(0xFF94A3B8)
+                                    color = TextMuted
                                 )
                             }
                             Icon(
                                 Icons.Default.ChevronRight,
                                 contentDescription = null,
-                                tint = Color.Gray
+                                tint = AccentCyan
                             )
                         }
                     }
@@ -601,11 +633,12 @@ fun DeviceDiscoveryScreen(
         OutlinedButton(
             onClick = { showManualIpDialog = true },
             modifier = Modifier.fillMaxWidth().height(48.dp),
-            shape = RoundedCornerShape(12.dp)
+            shape = RoundedCornerShape(12.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, BorderSubtle)
         ) {
-            Icon(Icons.Default.Add, contentDescription = null, tint = Color(0xFF38BDF8))
+            Icon(Icons.Default.Add, contentDescription = null, tint = AccentCyan)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Add TV Manually by IP", color = Color(0xFF38BDF8))
+            Text("Add TV Manually by IP", color = AccentCyan)
         }
     }
 
@@ -615,7 +648,8 @@ fun DeviceDiscoveryScreen(
 
         AlertDialog(
             onDismissRequest = { showManualIpDialog = false },
-            title = { Text("Manual TV Connection") },
+            containerColor = SurfaceCardDark,
+            title = { Text("Manual TV Connection", color = Color.White) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
@@ -624,7 +658,7 @@ fun DeviceDiscoveryScreen(
                         label = { Text("TV IP Address (e.g. 192.168.1.25)") },
                         singleLine = true
                     )
-                    Text("Select TV System:", fontSize = 12.sp, color = Color.Gray)
+                    Text("Select TV System:", fontSize = 12.sp, color = TextMuted)
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         TvPlatform.entries.forEach { platform ->
                             Row(
@@ -638,7 +672,7 @@ fun DeviceDiscoveryScreen(
                                     selected = selectedPlatform == platform,
                                     onClick = { selectedPlatform = platform }
                                 )
-                                Text(platform.displayName, fontSize = 14.sp)
+                                Text(platform.displayName, fontSize = 14.sp, color = Color.White)
                             }
                         }
                     }
@@ -658,12 +692,12 @@ fun DeviceDiscoveryScreen(
                         )
                     }
                 }) {
-                    Text("Connect")
+                    Text("Connect", color = AccentCyan)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showManualIpDialog = false }) {
-                    Text("Cancel")
+                    Text("Cancel", color = Color.LightGray)
                 }
             }
         )
@@ -672,7 +706,7 @@ fun DeviceDiscoveryScreen(
     if (showPrivacyDialog) {
         AlertDialog(
             onDismissRequest = { showPrivacyDialog = false },
-            containerColor = Color(0xFF1E293B),
+            containerColor = SurfaceCardDark,
             title = { Text("Privacy Policy & About", color = Color.White, fontWeight = FontWeight.Bold) },
             text = {
                 Text(
@@ -691,7 +725,7 @@ fun DeviceDiscoveryScreen(
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://policies.google.com/privacy")))
                     }
                 }) {
-                    Text("Google Privacy", color = Color(0xFF38BDF8))
+                    Text("Google Privacy", color = AccentCyan)
                 }
             },
             dismissButton = {
@@ -709,6 +743,7 @@ fun PlatformPill(name: String, color: Color) {
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
             .background(color.copy(alpha = 0.14f))
+            .border(0.5.dp, color.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
             .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
         Text(text = name, color = color, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
@@ -733,7 +768,7 @@ fun PairingPinScreen(
         Icon(
             Icons.Default.LockOpen,
             contentDescription = null,
-            tint = Color(0xFF38BDF8),
+            tint = AccentCyan,
             modifier = Modifier.size(48.dp)
         )
         Spacer(modifier = Modifier.height(16.dp))
@@ -779,7 +814,7 @@ fun PairingPinScreen(
                 enabled = pinCode.length == 6,
                 modifier = Modifier.weight(1f).height(50.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38BDF8))
+                colors = ButtonDefaults.buttonColors(containerColor = AccentCyan)
             ) {
                 Text("Pair Now", color = Color.Black, fontWeight = FontWeight.Bold)
             }
@@ -825,11 +860,11 @@ fun RemoteControlScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0F172A))
             .padding(horizontal = 20.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
+        // 1. 상단 헤더: 전원 버튼 + TV 연결 상태 배지 + Pro/키보드 버튼
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -838,16 +873,20 @@ fun RemoteControlScreen(
             IconButton(
                 onClick = { triggerKey(TvKeyCode.POWER) },
                 modifier = Modifier
-                    .size(42.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF7F1D1D))
+                    .background(PowerRedBg)
+                    .border(1.dp, PowerRedIcon.copy(alpha = 0.45f), CircleShape)
             ) {
-                Icon(Icons.Default.PowerSettingsNew, contentDescription = "Power", tint = Color(0xFFFCA5A5))
+                Icon(Icons.Default.PowerSettingsNew, contentDescription = "Power", tint = PowerRedIcon)
             }
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.clickable { onDisconnect() }
+                modifier = Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable { onDisconnect() }
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
             ) {
                 Text(
                     text = tv.name,
@@ -855,11 +894,21 @@ fun RemoteControlScreen(
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
-                Text(
-                    text = "Connected · Tap to Switch TV",
-                    color = Color(0xFF38BDF8),
-                    fontSize = 11.sp
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(StatusGreen)
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = "Connected · Tap to Switch",
+                        color = StatusGreen,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -872,7 +921,8 @@ fun RemoteControlScreen(
                         modifier = Modifier
                             .size(42.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF1E293B))
+                            .background(SurfaceCardDark)
+                            .border(1.dp, BorderSubtle, CircleShape)
                     ) {
                         Icon(Icons.Default.WorkspacePremium, contentDescription = "Pro", tint = Color(0xFFFBBF24))
                     }
@@ -885,13 +935,15 @@ fun RemoteControlScreen(
                     modifier = Modifier
                         .size(42.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF1E293B))
+                        .background(SurfaceCardDark)
+                        .border(1.dp, BorderSubtle, CircleShape)
                 ) {
-                    Icon(Icons.Default.Keyboard, contentDescription = "Fast Keyboard", tint = Color.White)
+                    Icon(Icons.Default.Keyboard, contentDescription = "Fast Keyboard", tint = AccentCyan)
                 }
             }
         }
 
+        // 2. 모드 전환 바: Source | [ D-Pad / Touchpad ] | Cast
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -903,8 +955,9 @@ fun RemoteControlScreen(
 
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color(0xFF1E293B))
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(SurfaceCardDark)
+                    .border(1.dp, BorderSubtle, RoundedCornerShape(22.dp))
                     .padding(4.dp)
             ) {
                 ModeChip("D-Pad", !isTouchpadMode) {
@@ -926,8 +979,94 @@ fun RemoteControlScreen(
             }
         }
 
+        // 3. 시안 스타일 D-Pad 또는 레이더 터치패드 영역
+        if (!isTouchpadMode) {
+            DPadView(onKey = { triggerKey(it) })
+        } else {
+            TouchpadView(onKey = { triggerKey(it) })
+        }
+
+        // 4. 네비게이션 원형 버튼 (Back / Home / Mute)
         Row(
             modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            CircleNavButton(Icons.AutoMirrored.Filled.ArrowBack, "Back") {
+                triggerKey(TvKeyCode.BACK)
+            }
+            CircleNavButton(Icons.Default.Home, "Home", isHighlighted = true) {
+                triggerKey(TvKeyCode.HOME)
+            }
+            CircleNavButton(Icons.AutoMirrored.Filled.VolumeOff, "Mute") {
+                triggerKey(TvKeyCode.MUTE)
+            }
+        }
+
+        // 5. 볼륨 / 재생 컨트롤 / 채널 로커
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RockerControl(
+                title = "VOL",
+                onUp = { triggerKey(TvKeyCode.VOLUME_UP) },
+                onDown = { triggerKey(TvKeyCode.VOLUME_DOWN) }
+            )
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                IconButton(
+                    onClick = { triggerKey(TvKeyCode.MEDIA_PLAY_PAUSE) },
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(CircleShape)
+                        .background(SurfaceElevated)
+                        .border(1.dp, AccentCyan.copy(alpha = 0.45f), CircleShape)
+                ) {
+                    Icon(Icons.Default.PlayArrow, contentDescription = "Play/Pause", tint = Color.White, modifier = Modifier.size(26.dp))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    IconButton(
+                        onClick = { triggerKey(TvKeyCode.MEDIA_REWIND) },
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(SurfaceCardDark)
+                            .border(1.dp, BorderSubtle, CircleShape)
+                    ) {
+                        Icon(Icons.Default.FastRewind, contentDescription = "Rewind", tint = Color.LightGray, modifier = Modifier.size(18.dp))
+                    }
+                    IconButton(
+                        onClick = { triggerKey(TvKeyCode.MEDIA_FAST_FORWARD) },
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(SurfaceCardDark)
+                            .border(1.dp, BorderSubtle, CircleShape)
+                    ) {
+                        Icon(Icons.Default.FastForward, contentDescription = "Fast Forward", tint = Color.LightGray, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+
+            RockerControl(
+                title = "CH",
+                onUp = { triggerKey(TvKeyCode.CHANNEL_UP) },
+                onDown = { triggerKey(TvKeyCode.CHANNEL_DOWN) }
+            )
+        }
+
+        // 6. 하단 OTT 원터치 단축키 Dock (시안 1번 하단 바 스타일)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(SurfaceCardDark)
+                .border(1.dp, BorderSubtle, RoundedCornerShape(16.dp))
+                .padding(horizontal = 8.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             OttApp.entries.forEach { app ->
@@ -937,8 +1076,8 @@ fun RemoteControlScreen(
                         .weight(1f)
                         .height(34.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color(app.accentColor).copy(alpha = 0.2f))
-                        .border(1.dp, Color(app.accentColor).copy(alpha = 0.6f), RoundedCornerShape(10.dp))
+                        .background(Color(app.accentColor).copy(alpha = 0.16f))
+                        .border(1.dp, Color(app.accentColor).copy(alpha = 0.55f), RoundedCornerShape(10.dp))
                         .clickable {
                             triggerHaptic()
                             if (isFreeOrUnlocked) {
@@ -958,87 +1097,14 @@ fun RemoteControlScreen(
                 }
             }
         }
-
-        if (!isTouchpadMode) {
-            DPadView(onKey = { triggerKey(it) })
-        } else {
-            TouchpadView(onKey = { triggerKey(it) })
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            CircleNavButton(Icons.AutoMirrored.Filled.ArrowBack, "Back") {
-                triggerKey(TvKeyCode.BACK)
-            }
-            CircleNavButton(Icons.Default.Home, "Home", isHighlighted = true) {
-                triggerKey(TvKeyCode.HOME)
-            }
-            CircleNavButton(Icons.AutoMirrored.Filled.VolumeOff, "Mute") {
-                triggerKey(TvKeyCode.MUTE)
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            RockerControl(
-                title = "VOL",
-                onUp = { triggerKey(TvKeyCode.VOLUME_UP) },
-                onDown = { triggerKey(TvKeyCode.VOLUME_DOWN) }
-            )
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                IconButton(
-                    onClick = { triggerKey(TvKeyCode.MEDIA_PLAY_PAUSE) },
-                    modifier = Modifier
-                        .size(50.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF1E293B))
-                ) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = "Play/Pause", tint = Color.White)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    IconButton(
-                        onClick = { triggerKey(TvKeyCode.MEDIA_REWIND) },
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF1E293B))
-                    ) {
-                        Icon(Icons.Default.FastRewind, contentDescription = "Rewind", tint = Color.LightGray)
-                    }
-                    IconButton(
-                        onClick = { triggerKey(TvKeyCode.MEDIA_FAST_FORWARD) },
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF1E293B))
-                    ) {
-                        Icon(Icons.Default.FastForward, contentDescription = "Fast Forward", tint = Color.LightGray)
-                    }
-                }
-            }
-
-            RockerControl(
-                title = "CH",
-                onUp = { triggerKey(TvKeyCode.CHANNEL_UP) },
-                onDown = { triggerKey(TvKeyCode.CHANNEL_DOWN) }
-            )
-        }
     }
 
     if (showKeyboardDialog) {
         var textInput by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showKeyboardDialog = false },
-            title = { Text("Fast TV Keyboard") },
+            containerColor = SurfaceCardDark,
+            title = { Text("Fast TV Keyboard", color = Color.White, fontWeight = FontWeight.Bold) },
             text = {
                 OutlinedTextField(
                     value = textInput,
@@ -1052,87 +1118,169 @@ fun RemoteControlScreen(
                     onSendText(textInput)
                     showKeyboardDialog = false
                 }) {
-                    Text("Send to TV")
+                    Text("Send to TV", color = AccentCyan, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showKeyboardDialog = false }) {
-                    Text("Close")
+                    Text("Close", color = Color.LightGray)
                 }
             }
         )
     }
 }
 
+// 시안 1번: 네온 시안 글로우 + 4분할 부채꼴 D-Pad
 @Composable
 fun DPadView(onKey: (TvKeyCode) -> Unit) {
     Box(
-        modifier = Modifier
-            .size(216.dp)
-            .clip(CircleShape)
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(Color(0xFF1E293B), Color(0xFF0F172A))
-                )
-            )
-            .border(1.5.dp, Color(0xFF334155), CircleShape),
+        modifier = Modifier.size(230.dp),
         contentAlignment = Alignment.Center
     ) {
+        // 외곽 시안 글로우 후광 및 4분할 부채꼴 세그먼트 링
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val outerRadius = size.minDimension / 2f
+
+            // 은은한 외곽 시안 방사형 글로우
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        AccentCyan.copy(alpha = 0.22f),
+                        AccentCyan.copy(alpha = 0.06f),
+                        Color.Transparent
+                    ),
+                    center = center,
+                    radius = outerRadius
+                ),
+                radius = outerRadius,
+                center = center
+            )
+
+            // 4방향 부채꼴 세그먼트 (위, 오른쪽, 아래, 왼쪽)
+            val ringInset = 10.dp.toPx()
+            val arcSize = Size(size.width - ringInset * 2, size.height - ringInset * 2)
+            val topLeft = Offset(ringInset, ringInset)
+            val startAngles = listOf(228f, 318f, 48f, 138f) // 각 84도 부채꼴 + 6도 간격
+
+            startAngles.forEach { startAngle ->
+                drawArc(
+                    brush = Brush.radialGradient(
+                        colors = listOf(SurfaceElevated, SurfaceCardDark),
+                        center = center,
+                        radius = outerRadius
+                    ),
+                    startAngle = startAngle,
+                    sweepAngle = 84f,
+                    useCenter = true,
+                    topLeft = topLeft,
+                    size = arcSize
+                )
+                drawArc(
+                    color = AccentCyan.copy(alpha = 0.35f),
+                    startAngle = startAngle,
+                    sweepAngle = 84f,
+                    useCenter = true,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = 1.2.dp.toPx())
+                )
+            }
+
+            // 중앙 OK 버튼 주변 다크 컷아웃 링
+            drawCircle(
+                color = BgDeepMidnight,
+                radius = 48.dp.toPx(),
+                center = center
+            )
+        }
+
+        // 상/하/좌/우 클릭 버튼
         IconButton(
             onClick = { onKey(TvKeyCode.DPAD_UP) },
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp).size(50.dp)
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 14.dp)
+                .size(54.dp)
         ) {
             Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Up", tint = Color.White, modifier = Modifier.size(32.dp))
         }
 
         IconButton(
             onClick = { onKey(TvKeyCode.DPAD_DOWN) },
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp).size(50.dp)
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 14.dp)
+                .size(54.dp)
         ) {
             Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Down", tint = Color.White, modifier = Modifier.size(32.dp))
         }
 
         IconButton(
             onClick = { onKey(TvKeyCode.DPAD_LEFT) },
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = 6.dp).size(50.dp)
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .padding(start = 14.dp)
+                .size(54.dp)
         ) {
             Icon(Icons.Default.KeyboardArrowLeft, contentDescription = "Left", tint = Color.White, modifier = Modifier.size(32.dp))
         }
 
         IconButton(
             onClick = { onKey(TvKeyCode.DPAD_RIGHT) },
-            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).size(50.dp)
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 14.dp)
+                .size(54.dp)
         ) {
             Icon(Icons.Default.KeyboardArrowRight, contentDescription = "Right", tint = Color.White, modifier = Modifier.size(32.dp))
         }
 
+        // 중앙 네온 보더 OK 버튼
         Box(
             modifier = Modifier
-                .size(78.dp)
+                .size(82.dp)
+                .shadow(12.dp, CircleShape, ambientColor = AccentCyan, spotColor = AccentCyan)
                 .clip(CircleShape)
-                .background(Color(0xFF334155))
-                .border(1.5.dp, Color(0xFF38BDF8), CircleShape)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(Color(0xFF1E3A5F), SurfaceCardDark)
+                    )
+                )
+                .border(2.dp, AccentCyan, CircleShape)
                 .clickable { onKey(TvKeyCode.DPAD_CENTER) },
             contentAlignment = Alignment.Center
         ) {
-            Text("OK", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text(
+                text = "OK",
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                letterSpacing = 1.sp
+            )
         }
     }
 }
 
+// 시안 2번: 동심원 레이더 링 + 십자선 + 네온 방향 도트 터치패드
 @Composable
 fun TouchpadView(onKey: (TvKeyCode) -> Unit) {
     var dragX by remember { mutableFloatStateOf(0f) }
     var dragY by remember { mutableFloatStateOf(0f) }
+    var touchPoint by remember { mutableStateOf<Offset?>(null) }
     val threshold = 65f
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(216.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(Color(0xFF1E293B))
-            .border(1.dp, Color(0xFF38BDF8).copy(alpha = 0.5f), RoundedCornerShape(26.dp))
+            .height(230.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(Color(0xFF152542), SurfaceCardDark)
+                )
+            )
+            .border(1.2.dp, AccentCyan.copy(alpha = 0.55f), RoundedCornerShape(24.dp))
             .pointerInput(Unit) {
                 detectTapGestures(
                     onTap = { onKey(TvKeyCode.DPAD_CENTER) }
@@ -1140,12 +1288,20 @@ fun TouchpadView(onKey: (TvKeyCode) -> Unit) {
             }
             .pointerInput(Unit) {
                 detectDragGestures(
+                    onDragStart = { offset -> touchPoint = offset },
                     onDragEnd = {
                         dragX = 0f
                         dragY = 0f
+                        touchPoint = null
+                    },
+                    onDragCancel = {
+                        dragX = 0f
+                        dragY = 0f
+                        touchPoint = null
                     },
                     onDrag = { change, dragAmount ->
                         change.consume()
+                        touchPoint = change.position
                         dragX += dragAmount.x
                         dragY += dragAmount.y
 
@@ -1160,14 +1316,108 @@ fun TouchpadView(onKey: (TvKeyCode) -> Unit) {
                         }
                     }
                 )
-            },
-        contentAlignment = Alignment.Center
+            }
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Default.TouchApp, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(34.dp))
-            Spacer(modifier = Modifier.height(6.dp))
-            Text("Swipe to Navigate · Tap to Select", color = Color(0xFF94A3B8), fontSize = 12.sp)
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val cx = size.width / 2f
+            val cy = size.height / 2f
+            val center = Offset(cx, cy)
+
+            // 1. 그리드 라인 (미세한 십자 보조선)
+            val gridColor = AccentCyan.copy(alpha = 0.12f)
+            drawLine(gridColor, Offset(cx, 16.dp.toPx()), Offset(cx, size.height - 16.dp.toPx()), 1.dp.toPx())
+            drawLine(gridColor, Offset(24.dp.toPx(), cy), Offset(size.width - 24.dp.toPx(), cy), 1.dp.toPx())
+
+            // 2. 레이더 동심원 3중 링
+            val radii = listOf(30.dp.toPx(), 62.dp.toPx(), 94.dp.toPx())
+            radii.forEachIndexed { idx, r ->
+                drawCircle(
+                    color = AccentCyan.copy(alpha = if (idx == 0) 0.38f else 0.18f),
+                    radius = r,
+                    center = center,
+                    style = Stroke(width = if (idx == 0) 1.5.dp.toPx() else 1.dp.toPx())
+                )
+            }
+
+            // 3. 네 모서리 크로스헤어(+) 마커
+            val padX = 28.dp.toPx()
+            val padY = 26.dp.toPx()
+            val crossArm = 8.dp.toPx()
+            val corners = listOf(
+                Offset(padX, padY),
+                Offset(size.width - padX, padY),
+                Offset(padX, size.height - padY),
+                Offset(size.width - padX, size.height - padY)
+            )
+            corners.forEach { pt ->
+                drawLine(AccentCyan.copy(alpha = 0.35f), Offset(pt.x - crossArm, pt.y), Offset(pt.x + crossArm, pt.y), 1.2.dp.toPx())
+                drawLine(AccentCyan.copy(alpha = 0.35f), Offset(pt.x, pt.y - crossArm), Offset(pt.x, pt.y + crossArm), 1.2.dp.toPx())
+            }
+
+            // 4. 4방향 시안 펄스 도트
+            val dotOffsets = listOf(
+                Offset(cx, cy - 46.dp.toPx()),
+                Offset(cx, cy - 76.dp.toPx()),
+                Offset(cx, cy + 46.dp.toPx()),
+                Offset(cx, cy + 76.dp.toPx()),
+                Offset(cx - 54.dp.toPx(), cy),
+                Offset(cx - 88.dp.toPx(), cy),
+                Offset(cx + 54.dp.toPx(), cy),
+                Offset(cx + 88.dp.toPx(), cy)
+            )
+            dotOffsets.forEach { d ->
+                drawCircle(color = AccentCyan.copy(alpha = 0.75f), radius = 2.5.dp.toPx(), center = d)
+            }
+
+            // 5. 손가락 터치 드래그 시 실시간 글로우 포인터
+            touchPoint?.let { finger ->
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(AccentCyan.copy(alpha = 0.55f), Color.Transparent),
+                        center = finger,
+                        radius = 34.dp.toPx()
+                    ),
+                    radius = 34.dp.toPx(),
+                    center = finger
+                )
+                drawCircle(color = Color.White, radius = 5.dp.toPx(), center = finger)
+            }
         }
+
+        // 상/하/좌/우 네온 방향 쉐브론 아이콘
+        Icon(
+            Icons.Default.KeyboardArrowUp,
+            contentDescription = null,
+            tint = AccentCyan,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp).size(24.dp)
+        )
+        Icon(
+            Icons.Default.KeyboardArrowDown,
+            contentDescription = null,
+            tint = AccentCyan,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).size(24.dp)
+        )
+        Icon(
+            Icons.Default.KeyboardArrowLeft,
+            contentDescription = null,
+            tint = AccentCyan,
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = 14.dp).size(24.dp)
+        )
+        Icon(
+            Icons.Default.KeyboardArrowRight,
+            contentDescription = null,
+            tint = AccentCyan,
+            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp).size(24.dp)
+        )
+
+        Text(
+            text = "SWIPE · TAP TO CLICK",
+            color = AccentCyan.copy(alpha = 0.65f),
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.2.sp,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 10.dp)
+        )
     }
 }
 
@@ -1175,16 +1425,16 @@ fun TouchpadView(onKey: (TvKeyCode) -> Unit) {
 fun ModeChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (selected) Color(0xFF38BDF8) else Color.Transparent)
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (selected) AccentCyan else Color.Transparent)
             .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 5.dp)
+            .padding(horizontal = 14.dp, vertical = 6.dp)
     ) {
         Text(
             text = label,
-            color = if (selected) Color.Black else Color.Gray,
+            color = if (selected) BgDeepMidnight else TextMuted,
             fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.Bold
         )
     }
 }
@@ -1194,14 +1444,15 @@ fun SmallPillButton(icon: ImageVector, label: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFF1E293B))
+            .background(SurfaceCardDark)
+            .border(1.dp, BorderSubtle, RoundedCornerShape(16.dp))
             .clickable { onClick() }
-            .padding(horizontal = 10.dp, vertical = 7.dp),
+            .padding(horizontal = 11.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = label, tint = Color.LightGray, modifier = Modifier.size(15.dp))
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(label, color = Color.LightGray, fontSize = 11.sp)
+        Icon(icon, contentDescription = label, tint = AccentCyan, modifier = Modifier.size(15.dp))
+        Spacer(modifier = Modifier.width(5.dp))
+        Text(label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -1212,19 +1463,24 @@ fun CircleNavButton(icon: ImageVector, label: String, isHighlighted: Boolean = f
             modifier = Modifier
                 .size(50.dp)
                 .clip(CircleShape)
-                .background(Color(0xFF1E293B))
+                .background(if (isHighlighted) SurfaceElevated else SurfaceCardDark)
                 .border(
-                    width = if (isHighlighted) 1.dp else 0.dp,
-                    color = if (isHighlighted) Color(0xFF38BDF8) else Color.Transparent,
+                    width = 1.dp,
+                    color = if (isHighlighted) AccentCyan else BorderSubtle,
                     shape = CircleShape
                 )
                 .clickable { onClick() },
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(22.dp))
+            Icon(
+                icon,
+                contentDescription = label,
+                tint = if (isHighlighted) AccentCyan else Color.White,
+                modifier = Modifier.size(22.dp)
+            )
         }
         Spacer(modifier = Modifier.height(3.dp))
-        Text(label, color = Color(0xFF94A3B8), fontSize = 10.sp)
+        Text(label, color = TextMuted, fontSize = 10.sp)
     }
 }
 
@@ -1232,18 +1488,18 @@ fun CircleNavButton(icon: ImageVector, label: String, isHighlighted: Boolean = f
 fun RockerControl(title: String, onUp: () -> Unit, onDown: () -> Unit) {
     Column(
         modifier = Modifier
-            .width(62.dp)
-            .height(128.dp)
-            .clip(RoundedCornerShape(31.dp))
-            .background(Color(0xFF1E293B))
-            .border(1.dp, Color(0xFF334155), RoundedCornerShape(31.dp)),
+            .width(64.dp)
+            .height(126.dp)
+            .clip(RoundedCornerShape(32.dp))
+            .background(SurfaceCardDark)
+            .border(1.dp, BorderSubtle, RoundedCornerShape(32.dp)),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         IconButton(onClick = onUp, modifier = Modifier.padding(top = 2.dp)) {
             Icon(Icons.Default.Add, contentDescription = "$title Up", tint = Color.White)
         }
-        Text(title, color = Color(0xFF94A3B8), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
         IconButton(onClick = onDown, modifier = Modifier.padding(bottom = 2.dp)) {
             Icon(Icons.Default.Remove, contentDescription = "$title Down", tint = Color.White)
         }
