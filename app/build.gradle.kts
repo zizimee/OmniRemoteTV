@@ -74,7 +74,7 @@ dependencies {
 
     // Google AdMob & Play Billing v8 & In-App Review
     implementation("com.google.android.gms:play-services-ads:23.0.0")
-    implementation("com.android.billingclient:billing-ktx:8.0.0")
+    implementation("com.android.billingclient:billing:8.0.0")
     implementation("com.google.android.play:review-ktx:2.0.1")
 
     // Local Network WebSocket & JSON
