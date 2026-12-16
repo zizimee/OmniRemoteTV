@@ -7,6 +7,7 @@ import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClientStateListener
 import com.android.billingclient.api.BillingFlowParams
 import com.android.billingclient.api.BillingResult
+import com.android.billingclient.api.PendingPurchasesParams
 import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.PurchasesUpdatedListener
@@ -71,7 +72,11 @@ class MonetizationManager(
 
     private val billingClient: BillingClient = BillingClient.newBuilder(context)
         .setListener(this)
-        .enablePendingPurchases()
+        .enablePendingPurchases(
+            PendingPurchasesParams.newBuilder()
+                .enableOneTimeProducts()
+                .build()
+        )
         .build()
 
     fun initialize() {
@@ -230,7 +235,8 @@ class MonetizationManager(
                 )
             ).build()
 
-        billingClient.queryProductDetailsAsync(inappParams) { result, list ->
+        billingClient.queryProductDetailsAsync(inappParams) { result, queryResult ->
+            val list = queryResult.productDetailsList
             if (result.responseCode == BillingClient.BillingResponseCode.OK && list.isNotEmpty()) {
                 lifetimeProductDetails = list[0]
                 list[0].oneTimePurchaseOfferDetails?.formattedPrice?.let {
@@ -249,7 +255,8 @@ class MonetizationManager(
                 )
             ).build()
 
-        billingClient.queryProductDetailsAsync(subsParams) { result, list ->
+        billingClient.queryProductDetailsAsync(subsParams) { result, queryResult ->
+            val list = queryResult.productDetailsList
             if (result.responseCode == BillingClient.BillingResponseCode.OK && list.isNotEmpty()) {
                 annualProductDetails = list[0]
                 val offer = list[0].subscriptionOfferDetails?.firstOrNull()
