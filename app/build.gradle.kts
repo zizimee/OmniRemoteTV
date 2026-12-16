@@ -5,14 +5,14 @@ plugins {
 
 android {
     namespace = "com.don.omniremotetv"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.don.omniremotetv"
         minSdk = 24
-        targetSdk = 34
-        versionCode = 3
-        versionName = "2.3.0"
+        targetSdk = 36
+        versionCode = 4
+        versionName = "2.3.1"
     }
 
     signingConfigs {
@@ -72,9 +72,9 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
 
-    // Google AdMob & Play Billing v6 & In-App Review
+    // Google AdMob & Play Billing v8 & In-App Review
     implementation("com.google.android.gms:play-services-ads:23.0.0")
-    implementation("com.android.billingclient:billing-ktx:6.1.0")
+    implementation("com.android.billingclient:billing-ktx:8.0.0")
     implementation("com.google.android.play:review-ktx:2.0.1")
 
     // Local Network WebSocket & JSON
