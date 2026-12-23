@@ -10,6 +10,7 @@ import android.view.HapticFeedbackConstants
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,8 +36,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -73,6 +72,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var telemetryLogger: TelemetryLogger
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
         val certManager = CertificateManager(this)
@@ -142,19 +142,22 @@ fun triggerInAppReviewIfEligible(activity: Activity?, context: Context) {
 
 @Composable
 fun AdBannerFooter(isProUser: Boolean) {
-    if (isProUser) return
     val context = LocalContext.current
-    val adView = remember {
-        AdView(context).apply {
-            setAdSize(AdSize.BANNER)
-            adUnitId = MonetizationManager.BANNER_AD_UNIT_ID
-            loadAd(AdRequest.Builder().build())
+    val adView = remember(isProUser) {
+        if (isProUser) {
+            null
+        } else {
+            AdView(context).apply {
+                setAdSize(AdSize.BANNER)
+                adUnitId = MonetizationManager.BANNER_AD_UNIT_ID
+                loadAd(AdRequest.Builder().build())
+            }
         }
     }
 
     DisposableEffect(adView) {
         onDispose {
-            adView.destroy()
+            adView?.destroy()
         }
     }
 
@@ -162,13 +165,16 @@ fun AdBannerFooter(isProUser: Boolean) {
         modifier = Modifier
             .fillMaxWidth()
             .background(Color(0xFF050811))
-            .padding(top = 4.dp),
+            .navigationBarsPadding()
+            .padding(top = if (isProUser) 0.dp else 4.dp),
         contentAlignment = Alignment.Center
     ) {
-        AndroidView(
-            modifier = Modifier.fillMaxWidth(),
-            factory = { adView }
-        )
+        if (!isProUser && adView != null) {
+            AndroidView(
+                modifier = Modifier.fillMaxWidth(),
+                factory = { adView }
+            )
+        }
     }
 }
 
@@ -211,6 +217,7 @@ fun OmniRemoteApp(
                     colors = listOf(Color(0xFF0C152B), BgDeepMidnight, Color(0xFF060A14))
                 )
             )
+            .statusBarsPadding()
     ) {
         Box(modifier = Modifier.weight(1f)) {
             when (val state = connectionState) {
@@ -437,7 +444,7 @@ fun DeviceDiscoveryScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 20.dp, vertical = 14.dp)
+            .padding(horizontal = 20.dp, vertical = 10.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -860,7 +867,7 @@ fun RemoteControlScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = 20.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
@@ -1137,12 +1144,10 @@ fun DPadView(onKey: (TvKeyCode) -> Unit) {
         modifier = Modifier.size(230.dp),
         contentAlignment = Alignment.Center
     ) {
-        // 외곽 시안 글로우 후광 및 4분할 부채꼴 세그먼트 링
         Canvas(modifier = Modifier.fillMaxSize()) {
             val center = Offset(size.width / 2f, size.height / 2f)
             val outerRadius = size.minDimension / 2f
 
-            // 은은한 외곽 시안 방사형 글로우
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
@@ -1157,11 +1162,10 @@ fun DPadView(onKey: (TvKeyCode) -> Unit) {
                 center = center
             )
 
-            // 4방향 부채꼴 세그먼트 (위, 오른쪽, 아래, 왼쪽)
             val ringInset = 10.dp.toPx()
             val arcSize = Size(size.width - ringInset * 2, size.height - ringInset * 2)
             val topLeft = Offset(ringInset, ringInset)
-            val startAngles = listOf(228f, 318f, 48f, 138f) // 각 84도 부채꼴 + 6도 간격
+            val startAngles = listOf(228f, 318f, 48f, 138f)
 
             startAngles.forEach { startAngle ->
                 drawArc(
@@ -1187,7 +1191,6 @@ fun DPadView(onKey: (TvKeyCode) -> Unit) {
                 )
             }
 
-            // 중앙 OK 버튼 주변 다크 컷아웃 링
             drawCircle(
                 color = BgDeepMidnight,
                 radius = 48.dp.toPx(),
@@ -1195,7 +1198,6 @@ fun DPadView(onKey: (TvKeyCode) -> Unit) {
             )
         }
 
-        // 상/하/좌/우 클릭 버튼
         IconButton(
             onClick = { onKey(TvKeyCode.DPAD_UP) },
             modifier = Modifier
@@ -1236,7 +1238,6 @@ fun DPadView(onKey: (TvKeyCode) -> Unit) {
             Icon(Icons.Default.KeyboardArrowRight, contentDescription = "Right", tint = Color.White, modifier = Modifier.size(32.dp))
         }
 
-        // 중앙 네온 보더 OK 버튼
         Box(
             modifier = Modifier
                 .size(82.dp)
@@ -1323,12 +1324,10 @@ fun TouchpadView(onKey: (TvKeyCode) -> Unit) {
             val cy = size.height / 2f
             val center = Offset(cx, cy)
 
-            // 1. 그리드 라인 (미세한 십자 보조선)
             val gridColor = AccentCyan.copy(alpha = 0.12f)
             drawLine(gridColor, Offset(cx, 16.dp.toPx()), Offset(cx, size.height - 16.dp.toPx()), 1.dp.toPx())
             drawLine(gridColor, Offset(24.dp.toPx(), cy), Offset(size.width - 24.dp.toPx(), cy), 1.dp.toPx())
 
-            // 2. 레이더 동심원 3중 링
             val radii = listOf(30.dp.toPx(), 62.dp.toPx(), 94.dp.toPx())
             radii.forEachIndexed { idx, r ->
                 drawCircle(
@@ -1339,7 +1338,6 @@ fun TouchpadView(onKey: (TvKeyCode) -> Unit) {
                 )
             }
 
-            // 3. 네 모서리 크로스헤어(+) 마커
             val padX = 28.dp.toPx()
             val padY = 26.dp.toPx()
             val crossArm = 8.dp.toPx()
@@ -1354,7 +1352,6 @@ fun TouchpadView(onKey: (TvKeyCode) -> Unit) {
                 drawLine(AccentCyan.copy(alpha = 0.35f), Offset(pt.x, pt.y - crossArm), Offset(pt.x, pt.y + crossArm), 1.2.dp.toPx())
             }
 
-            // 4. 4방향 시안 펄스 도트
             val dotOffsets = listOf(
                 Offset(cx, cy - 46.dp.toPx()),
                 Offset(cx, cy - 76.dp.toPx()),
@@ -1369,7 +1366,6 @@ fun TouchpadView(onKey: (TvKeyCode) -> Unit) {
                 drawCircle(color = AccentCyan.copy(alpha = 0.75f), radius = 2.5.dp.toPx(), center = d)
             }
 
-            // 5. 손가락 터치 드래그 시 실시간 글로우 포인터
             touchPoint?.let { finger ->
                 drawCircle(
                     brush = Brush.radialGradient(
@@ -1384,7 +1380,6 @@ fun TouchpadView(onKey: (TvKeyCode) -> Unit) {
             }
         }
 
-        // 상/하/좌/우 네온 방향 쉐브론 아이콘
         Icon(
             Icons.Default.KeyboardArrowUp,
             contentDescription = null,
