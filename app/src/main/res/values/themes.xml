@@ -1,6 +1,8 @@
 <resources>
     <style name="Theme.OmniRemoteTV" parent="android:Theme.Material.NoActionBar">
-        <item name="android:statusBarColor">#FF0F172A</item>
-        <item name="android:navigationBarColor">#FF0F172A</item>
+        <item name="android:statusBarColor">#FF080D1A</item>
+        <item name="android:navigationBarColor">#FF050811</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 </resources>
