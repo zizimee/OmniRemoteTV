@@ -32,10 +32,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -43,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -1066,42 +1070,31 @@ fun RemoteControlScreen(
             )
         }
 
-        // 6. 하단 OTT 원터치 단축키 Dock (시안 1번 하단 바 스타일)
+        // 6. 하단 OTT 원터치 단축키 Dock (로고 스타일 심볼 + 브랜드 톤)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(18.dp))
                 .background(SurfaceCardDark)
-                .border(1.dp, BorderSubtle, RoundedCornerShape(16.dp))
-                .padding(horizontal = 8.dp, vertical = 7.dp),
+                .border(1.dp, BorderSubtle, RoundedCornerShape(18.dp))
+                .padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             OttApp.entries.forEach { app ->
                 val isFreeOrUnlocked = hasProAccess || app == OttApp.YOUTUBE
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(34.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Color(app.accentColor).copy(alpha = 0.16f))
-                        .border(1.dp, Color(app.accentColor).copy(alpha = 0.55f), RoundedCornerShape(10.dp))
-                        .clickable {
-                            triggerHaptic()
-                            if (isFreeOrUnlocked) {
-                                onLaunchOtt(app)
-                            } else {
-                                onRequirePro()
-                            }
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (isFreeOrUnlocked) app.label else "${app.label} ★",
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                OttBrandButton(
+                    app = app,
+                    unlocked = isFreeOrUnlocked,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        triggerHaptic()
+                        if (isFreeOrUnlocked) {
+                            onLaunchOtt(app)
+                        } else {
+                            onRequirePro()
+                        }
+                    }
+                )
             }
         }
     }
@@ -1497,6 +1490,137 @@ fun RockerControl(title: String, onUp: () -> Unit, onDown: () -> Unit) {
         Text(title, color = AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
         IconButton(onClick = onDown, modifier = Modifier.padding(bottom = 2.dp)) {
             Icon(Icons.Default.Remove, contentDescription = "$title Down", tint = Color.White)
+        }
+    }
+}
+
+@Composable
+private fun OttBrandButton(
+    app: OttApp,
+    unlocked: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val style = remember(app) { ottBrandStyle(app) }
+
+    Box(
+        modifier = modifier
+            .height(44.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(style.containerBrush)
+            .border(1.dp, style.borderColor, RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            OttMarkIcon(app = app, modifier = Modifier.size(16.dp))
+            Text(
+                text = if (unlocked) style.shortLabel else "${style.shortLabel} ★",
+                color = style.textColor,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+private data class OttStyle(
+    val shortLabel: String,
+    val containerBrush: Brush,
+    val borderColor: Color,
+    val textColor: Color
+)
+
+private fun ottBrandStyle(app: OttApp): OttStyle = when (app.name) {
+    "NETFLIX" -> OttStyle(
+        shortLabel = "N",
+        containerBrush = Brush.verticalGradient(listOf(Color(0xFF2A090D), Color(0xFF140406))),
+        borderColor = Color(0xFFE50914).copy(alpha = 0.75f),
+        textColor = Color(0xFFFF4D56)
+    )
+    "YOUTUBE" -> OttStyle(
+        shortLabel = "YT",
+        containerBrush = Brush.verticalGradient(listOf(Color(0xFF2B0B0B), Color(0xFF140505))),
+        borderColor = Color(0xFFFF0033).copy(alpha = 0.75f),
+        textColor = Color.White
+    )
+    "PRIME", "PRIME_VIDEO" -> OttStyle(
+        shortLabel = "Prime",
+        containerBrush = Brush.verticalGradient(listOf(Color(0xFF092336), Color(0xFF05121D))),
+        borderColor = Color(0xFF00A8E1).copy(alpha = 0.8f),
+        textColor = Color(0xFF56CCF2)
+    )
+    else -> OttStyle(
+        shortLabel = "Disney+",
+        containerBrush = Brush.horizontalGradient(listOf(Color(0xFF0B1945), Color(0xFF172C6E))),
+        borderColor = Color(0xFF60A5FA).copy(alpha = 0.75f),
+        textColor = Color.White
+    )
+}
+
+@Composable
+private fun OttMarkIcon(app: OttApp, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        when (app.name) {
+            "NETFLIX" -> {
+                val barW = w * 0.24f
+                drawRect(Color(0xFFE50914), Offset(w * 0.14f, h * 0.12f), Size(barW, h * 0.76f))
+                drawRect(Color(0xFFE50914), Offset(w * 0.62f, h * 0.12f), Size(barW, h * 0.76f))
+                drawLine(
+                    color = Color(0xFFFF3B47),
+                    start = Offset(w * 0.26f, h * 0.14f),
+                    end = Offset(w * 0.74f, h * 0.86f),
+                    strokeWidth = barW * 0.95f,
+                    cap = StrokeCap.Butt
+                )
+            }
+            "YOUTUBE" -> {
+                drawRoundRect(
+                    color = Color(0xFFFF0033),
+                    topLeft = Offset(0f, h * 0.16f),
+                    size = Size(w, h * 0.68f),
+                    cornerRadius = CornerRadius(h * 0.22f, h * 0.22f)
+                )
+                val path = Path().apply {
+                    moveTo(w * 0.40f, h * 0.33f)
+                    lineTo(w * 0.68f, h * 0.50f)
+                    lineTo(w * 0.40f, h * 0.67f)
+                    close()
+                }
+                drawPath(path, color = Color.White)
+            }
+            "PRIME", "PRIME_VIDEO" -> {
+                drawArc(
+                    color = Color(0xFF00A8E1),
+                    startAngle = 22f,
+                    sweepAngle = 136f,
+                    useCenter = false,
+                    topLeft = Offset(w * 0.08f, h * 0.28f),
+                    size = Size(w * 0.84f, h * 0.58f),
+                    style = Stroke(width = h * 0.14f, cap = StrokeCap.Round)
+                )
+            }
+            else -> {
+                drawArc(
+                    color = Color(0xFF93C5FD),
+                    startAngle = 195f,
+                    sweepAngle = 150f,
+                    useCenter = false,
+                    topLeft = Offset(w * 0.08f, h * 0.36f),
+                    size = Size(w * 0.84f, h * 0.48f),
+                    style = Stroke(width = h * 0.13f, cap = StrokeCap.Round)
+                )
+                drawCircle(Color.White, radius = w * 0.11f, center = Offset(w * 0.5f, h * 0.26f))
+            }
         }
     }
 }
